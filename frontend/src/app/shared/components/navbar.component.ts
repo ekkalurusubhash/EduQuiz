@@ -44,12 +44,12 @@ import { AuthService } from '../../core/services/auth.service';
 export class NavbarComponent {
   readonly auth = inject(AuthService);
   readonly menuOpen = signal(false);
-  readonly authRoute = signal(false);
+  readonly authRoute = signal(!this.auth.isAuthenticated());
   private readonly router = inject(Router);
 
   constructor() {
     const updateAuthRoute = () => this.authRoute.set(['/login', '/register'].includes(this.router.url.split('?')[0]));
-    updateAuthRoute();
+    if (this.router.navigated) updateAuthRoute();
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(updateAuthRoute);
   }
 
