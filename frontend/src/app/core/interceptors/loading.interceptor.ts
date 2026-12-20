@@ -10,6 +10,7 @@ const loadingMessage = (url: string): string => {
 };
 
 export const loadingInterceptor: HttpInterceptorFn = (request, next) => {
+  if (request.url.includes('/student/quiz/check-answer')) return next(request);
   const release = inject(ApiLoadingService).begin(loadingMessage(request.url));
   return next(request).pipe(finalize(release));
 };

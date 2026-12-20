@@ -225,6 +225,65 @@ class QuizLifecycleTests(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(Question.id))), 0)
             self.assertEqual(db.scalar(select(func.count(QuizAttempt.id))), 0)
 
+    def test_answer_feedback_is_ephemeral_and_does_not_expose_correct_answer(self) -> None:
+        started = self.client.post(
+            "/api/student/quiz/start",
+            headers=self.student_headers,
+            json={"subject_id": self.subject_id, "question_count": 10},
+        )
+        self.assertEqual(started.status_code, 200, started.text)
+        session_id = started.json()["session_id"]
+
+        checked = self.client.post(
+            "/api/student/quiz/check-answer",
+            headers=self.student_headers,
+            json={
+                "session_id": session_id,
+                "question_id": 0,
+                "selected_option_index": 0,
+            },
+        )
+        self.assertEqual(checked.status_code, 200, checked.text)
+        self.assertEqual(checked.json(), {"is_correct": False})
+
+        retry = self.client.post(
+            "/api/student/quiz/check-answer",
+            headers=self.student_headers,
+            json={
+                "session_id": session_id,
+                "question_id": 0,
+                "selected_option_index": 0,
+            },
+        )
+        self.assertEqual(retry.status_code, 200)
+        self.assertEqual(retry.json(), {"is_correct": False})
+
+        changed_answer = self.client.post(
+            "/api/student/quiz/check-answer",
+            headers=self.student_headers,
+            json={
+                "session_id": session_id,
+                "question_id": 0,
+                "selected_option_index": 2,
+            },
+        )
+        self.assertEqual(changed_answer.status_code, 409)
+
+        invalid_question = self.client.post(
+            "/api/student/quiz/check-answer",
+            headers=self.student_headers,
+            json={
+                "session_id": session_id,
+                "question_id": 10,
+                "selected_option_index": 0,
+            },
+        )
+        self.assertEqual(invalid_question.status_code, 422)
+
+        with self.session_factory() as db:
+            self.assertEqual(db.scalar(select(func.count(QuizAttempt.id))), 0)
+            self.assertEqual(db.scalar(select(func.count(Question.id))), 0)
+
     def test_ai_unavailable_returns_service_unavailable_without_fallback(self) -> None:
         with patch(
             "app.api.routes.student.generate_quiz_questions",

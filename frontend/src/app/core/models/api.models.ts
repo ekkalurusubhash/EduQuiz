@@ -35,6 +35,10 @@ export interface QuizSession {
   questions: QuizQuestion[];
 }
 
+export interface QuizAnswerCheck {
+  is_correct: boolean;
+}
+
 export interface QuizResult {
   id: number;
   subject: string;

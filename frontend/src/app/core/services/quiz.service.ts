@@ -18,6 +18,9 @@ export class QuizService {
   recordAnswer(questionId: number, optionIndex: number): void {
     this.answers.update((answers) => ({ ...answers, [questionId]: optionIndex }));
   }
+  checkAnswer(sessionId: string, questionId: number, optionIndex: number) {
+    return this.api.checkQuizAnswer(sessionId, questionId, optionIndex);
+  }
   submit(sessionId: string, answers: Record<string, number>) {
     return this.api.submitQuiz(sessionId, answers);
   }

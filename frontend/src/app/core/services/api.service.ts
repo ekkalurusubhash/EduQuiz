@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AdminQuestion, Attempt, AttemptDetail, AuthResponse, DashboardStats, GeneratedQuestion, QuizResult, QuizSession, StudentSummary, Subject, User } from '../models/api.models';
+import { AdminQuestion, Attempt, AttemptDetail, AuthResponse, DashboardStats, GeneratedQuestion, QuizAnswerCheck, QuizResult, QuizSession, StudentSummary, Subject, User } from '../models/api.models';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -26,6 +26,13 @@ export class ApiService {
   }
   startQuiz(subjectId: number, questionCount: number): Observable<QuizSession> {
     return this.http.post<QuizSession>(`${this.base}/student/quiz/start`, { subject_id: subjectId, question_count: questionCount });
+  }
+  checkQuizAnswer(sessionId: string, questionId: number, selectedOptionIndex: number): Observable<QuizAnswerCheck> {
+    return this.http.post<QuizAnswerCheck>(`${this.base}/student/quiz/check-answer`, {
+      session_id: sessionId,
+      question_id: questionId,
+      selected_option_index: selectedOptionIndex,
+    });
   }
   submitQuiz(sessionId: string, answers: Record<string, number>): Observable<QuizResult> {
     return this.http.post<QuizResult>(`${this.base}/student/quiz/submit`, { session_id: sessionId, answers });

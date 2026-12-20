@@ -10,6 +10,8 @@ from app.models import ClassSubject, QuizAttempt, User
 from app.schemas import (
     AttemptDetail,
     AttemptRead,
+    QuizAnswerCheckRequest,
+    QuizAnswerCheckResponse,
     QuizQuestion,
     QuizQuestionSnapshot,
     QuizResult,
@@ -121,6 +123,28 @@ def start_quiz(payload: QuizStartRequest, db: Session = Depends(get_db), user: U
             for index, question in enumerate(questions)
         ],
     )
+
+
+@router.post("/quiz/check-answer", response_model=QuizAnswerCheckResponse)
+def check_quiz_answer(
+    payload: QuizAnswerCheckRequest,
+    user: User = Depends(get_current_user),
+) -> QuizAnswerCheckResponse:
+    is_correct, error = quiz_session_store.check_answer(
+        str(payload.session_id),
+        user.id,
+        payload.question_id,
+        payload.selected_option_index,
+    )
+    if error == "not_found":
+        raise HTTPException(status_code=404, detail="Quiz session not found or expired.")
+    if error == "invalid_question":
+        raise HTTPException(status_code=422, detail="Question or answer choice is not part of this quiz.")
+    if error == "already_checked":
+        raise HTTPException(status_code=409, detail="This question has already been checked.")
+    if is_correct is None:
+        raise HTTPException(status_code=500, detail="Unable to check this answer.")
+    return QuizAnswerCheckResponse(is_correct=is_correct)
 
 
 @router.post("/quiz/submit", response_model=QuizResult)

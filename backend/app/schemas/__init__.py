@@ -114,6 +114,16 @@ class QuizStartResponse(BaseModel):
     questions: list[QuizQuestion]
 
 
+class QuizAnswerCheckRequest(BaseModel):
+    session_id: UUID
+    question_id: int = Field(ge=0)
+    selected_option_index: int = Field(ge=0, le=3)
+
+
+class QuizAnswerCheckResponse(BaseModel):
+    is_correct: bool
+
+
 class QuizSubmitRequest(BaseModel):
     session_id: UUID
     answers: dict[str, int]

@@ -25,7 +25,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
               [class.question-pill-answered]="answers()[question.id] !== undefined"
               [attr.aria-current]="currentIndex() === i ? 'step' : null"
               [attr.aria-label]="'Question ' + (i + 1) + (answers()[question.id] !== undefined ? ', answered' : ', unanswered')"
-              [disabled]="questionLocked() || submitting()"
+              [disabled]="questionLocked() || checkingAnswer() || submitting()"
               (click)="goTo(i)"
             >{{ i + 1 }}</button>
           }
@@ -39,21 +39,30 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                 <button
                   class="answer-option"
                   [class.answer-selected]="answers()[question.id] === idx"
-                  [class.answer-pop]="questionLocked() && answers()[question.id] === idx"
+                  [class.answer-option-correct]="answerFeedback()[question.id] === true && answers()[question.id] === idx"
+                  [class.answer-option-incorrect]="answerFeedback()[question.id] === false && answers()[question.id] === idx"
+                  [class.answer-pop]="checkingAnswer() && answers()[question.id] === idx"
                   [attr.aria-pressed]="answers()[question.id] === idx"
-                  [disabled]="questionLocked() || submitting()"
+                  [disabled]="checkingAnswer() || submitting() || answerFeedback()[question.id] !== undefined || (answers()[question.id] !== undefined && answers()[question.id] !== idx)"
                   (click)="choose(question.id, idx)"
                 >
-                  <span class="answer-letter">{{ letters[idx] }}</span><span>{{ option }}</span>@if (answers()[question.id] === idx) { <span class="answer-check">✓</span> }
+                  <span class="answer-letter">{{ letters[idx] }}</span><span>{{ option }}</span>@if (answers()[question.id] === idx) { <span class="answer-check">{{ answerFeedback()[question.id] === false ? '×' : '✓' }}</span> }
                 </button>
               }
             </div>
+            @if (checkingAnswer()) {
+              <p class="answer-feedback" role="status" aria-live="polite">Checking your answer…</p>
+            } @else if (answerFeedback()[question.id] === true) {
+              <p class="answer-feedback answer-feedback-correct" role="status" aria-live="polite">Correct! Great job.</p>
+            } @else if (answerFeedback()[question.id] === false) {
+              <p class="answer-feedback answer-feedback-incorrect" role="status" aria-live="polite">Not quite. The correct answer and explanation will appear in your results.</p>
+            }
             <div class="question-actions">
-              <button class="button button-quiet quiz-control" (click)="previous()" [disabled]="currentIndex() === 0 || questionLocked() || submitting()">← Previous</button>
+              <button class="button button-quiet quiz-control" (click)="previous()" [disabled]="currentIndex() === 0 || questionLocked() || checkingAnswer() || submitting()">← Previous</button>
               @if (currentIndex() < quiz.questions.length - 1) {
-                <button class="button button-primary quiz-control" (click)="next()" [disabled]="questionLocked() || submitting()">Next question <span>→</span></button>
+                <button class="button button-primary quiz-control" (click)="next()" [disabled]="questionLocked() || checkingAnswer() || submitting()">Next question <span>→</span></button>
               } @else {
-                <button class="button button-primary quiz-control" (click)="submit()" [disabled]="submitting() || questionLocked()">{{ submitting() ? 'Grading your answers…' : 'Submit quiz ✦' }}</button>
+                <button class="button button-primary quiz-control" (click)="submit()" [disabled]="submitting() || questionLocked() || checkingAnswer()">{{ submitting() ? 'Grading your answers…' : 'Submit quiz ✦' }}</button>
               }
             </div>
           </article>
@@ -74,7 +83,9 @@ export class QuizRunnerComponent implements OnDestroy {
   readonly session = this.quizService.session;
   readonly loading = signal(true);
   readonly submitting = signal(false);
+  readonly checkingAnswer = signal(false);
   readonly questionLocked = signal(false);
+  readonly answerFeedback = signal<Record<number, boolean>>({});
   readonly questionTransition = signal<'enter' | 'exit' | 'idle'>('enter');
   readonly error = signal('');
   readonly currentIndex = signal(0);
@@ -112,19 +123,27 @@ export class QuizRunnerComponent implements OnDestroy {
   private timerId: number | undefined;
 
   choose(id: number, optionIndex: number): void {
-    if (this.questionLocked() || this.submitting()) return;
+    if (this.questionLocked() || this.checkingAnswer() || this.submitting() || this.answerFeedback()[id] !== undefined) return;
+    const previousAnswer = this.answers()[id];
+    if (previousAnswer !== undefined && previousAnswer !== optionIndex) return;
+    const sessionId = this.session()?.session_id;
+    if (!sessionId) {
+      this.toast.show('This quiz session has expired. Start a new quiz.', 'error');
+      return;
+    }
+
     this.quizService.recordAnswer(id, optionIndex);
-    this.questionLocked.set(true);
-    const pause = this.reducedMotion ? 0 : 420;
-    window.setTimeout(() => {
-      const finalQuestion = (this.session()?.questions.length ?? 0) - 1;
-      if (this.currentIndex() < finalQuestion) {
-        this.questionLocked.set(false);
-        this.moveTo(this.currentIndex() + 1);
-      } else {
-        this.questionLocked.set(false);
-      }
-    }, pause);
+    this.checkingAnswer.set(true);
+    this.quizService.checkAnswer(sessionId, id, optionIndex).subscribe({
+      next: (result) => {
+        this.answerFeedback.update((feedback) => ({ ...feedback, [id]: result.is_correct }));
+        this.checkingAnswer.set(false);
+      },
+      error: (error: { error?: { detail?: string } }) => {
+        this.checkingAnswer.set(false);
+        this.toast.show(error.error?.detail ?? 'Could not check your answer. Select it again to retry.', 'error');
+      },
+    });
   }
   next(): void {
     const total = this.session()?.questions.length ?? 0;
@@ -138,7 +157,7 @@ export class QuizRunnerComponent implements OnDestroy {
     if (index >= 0 && index < total && index !== this.currentIndex()) this.moveTo(index);
   }
   private moveTo(index: number): void {
-    if (this.questionLocked() || this.submitting()) return;
+    if (this.questionLocked() || this.checkingAnswer() || this.submitting()) return;
     this.questionLocked.set(true);
     if (this.reducedMotion) {
       this.currentIndex.set(index);
@@ -156,7 +175,7 @@ export class QuizRunnerComponent implements OnDestroy {
   }
   submit(): void {
     const session = this.session();
-    if (!session || this.submitting() || this.questionLocked()) return;
+    if (!session || this.submitting() || this.questionLocked() || this.checkingAnswer()) return;
     this.questionLocked.set(true);
     if (!this.reducedMotion) {
       this.questionTransition.set('exit');
