@@ -1,7 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.config import settings
+from app.core.security import hash_password, verify_password
 from app.models import ClassSubject, Question, User
 
 SUBJECTS = {
@@ -258,10 +259,19 @@ def questions_for_grade(class_level: int, subject: str) -> list[tuple[str, list[
 
 
 def seed_database(db: Session) -> None:
-    if not db.scalar(select(User.id).where(User.email == "admin@brightclass.com")):
-        db.add_all(
-            [User(name="Quiz Administrator", email="admin@brightclass.com", password_hash=hash_password("Admin123!"), role="admin")]
+    admin = db.scalar(select(User).where(User.email == "admin@brightclass.com"))
+    if admin is None:
+        db.add(
+            User(
+                name="Quiz Administrator",
+                email="admin@brightclass.com",
+                password_hash=hash_password(settings.admin_password),
+                role="admin",
+            )
         )
+    elif not verify_password(settings.admin_password, admin.password_hash):
+        admin.password_hash = hash_password(settings.admin_password)
+
     if not db.scalar(select(User.id).where(User.email == "student@brightclass.com")):
         db.add(
             User(name="Demo Student", email="student@brightclass.com", password_hash=hash_password("Student123!"), role="student", class_level=5)

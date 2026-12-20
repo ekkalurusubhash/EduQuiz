@@ -42,9 +42,9 @@ Open `http://localhost:4200`. The Angular development server proxies `/api` requ
 ## Demo accounts
 
 - Student: `student@brightclass.com` / `Student123!` (Class 5)
-- Administrator: `admin@brightclass.com` / `Admin123!`
+- Administrator (local): `admin@brightclass.com` / `Admin123!`. Render generates the administrator password as `ADMIN_PASSWORD`; retrieve it from the Render service's environment settings.
 
-Change demo credentials before exposing a deployment to the internet. Registration is for students; administrator accounts should be provisioned by an operator.
+Registration is for students; administrator accounts should be provisioned by an operator.
 
 ## AI question previews
 

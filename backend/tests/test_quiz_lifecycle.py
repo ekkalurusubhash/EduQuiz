@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 from app.api.deps import get_db
 from app.api.routes import admin, student
 from app.core.database import Base
-from app.core.security import create_access_token
+from app.core.security import create_access_token, verify_password
 from app.models import ClassSubject, Question, QuizAttempt, User
 from app.services.quiz_session_store import QuizSessionStore, quiz_session_store
 from app.services.seed import seed_database
@@ -68,6 +68,18 @@ class QuizLifecycleTests(unittest.TestCase):
         quiz_session_store.clear()
         self.client.close()
         self.engine.dispose()
+
+    def test_seed_uses_configured_admin_password_for_existing_account(self) -> None:
+        with self.session_factory() as db:
+            admin = db.get(User, self.admin_id)
+            self.assertTrue(verify_password("Admin123!", admin.password_hash))
+
+            with patch("app.services.seed.settings.admin_password", "deployment-admin-password"):
+                seed_database(db)
+
+            db.refresh(admin)
+            self.assertTrue(verify_password("deployment-admin-password", admin.password_hash))
+            self.assertFalse(verify_password("Admin123!", admin.password_hash))
 
     def test_quiz_is_ephemeral_until_submit_and_snapshot_is_available_in_both_histories(self) -> None:
         with self.session_factory() as db:

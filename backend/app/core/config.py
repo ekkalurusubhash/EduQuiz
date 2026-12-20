@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "Classroom Quiz"
     secret_key: str = Field(default_factory=lambda: token_urlsafe(48), min_length=32)
+    admin_password: str = Field(default="Admin123!", min_length=8)
     database_url: str = "sqlite:///./edu_quiz.db"
     access_token_expire_minutes: int = Field(default=60, gt=0)
     quiz_session_ttl_minutes: int = Field(default=60, gt=0)
