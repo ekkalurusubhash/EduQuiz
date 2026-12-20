@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f0f9ff">
+  <title>EduQuiz · UI Mockup Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #3b82f6;
+      --blue-dark: #2463cf;
+      --sky: #f0f9ff;
+      --yellow: #facc15;
+      --green: #22c55e;
+      --coral: #fb7185;
+      --purple: #8b5cf6;
+      --ink: #1e3453;
+      --muted: #7890aa;
+      --line: #e4eef8;
+      --scale-mobile: .74;
+      --scale-desktop: .54;
+      font-family: "Nunito", sans-serif;
+      color: var(--ink);
+      background: #eaf4fc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: linear-gradient(140deg, #f8fcff, #eaf4ff); }
+    button, input, select { font: inherit; }
+    .board { width: min(1210px, calc(100% - 40px)); margin: 0 auto; padding: 34px 0 70px; }
+    .board-header { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 30px; }
+    .board-kicker { color: #6386a8; font-size: 11px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+    .board-header h1 { margin: 7px 0 5px; font: 600 38px/1.1 "Fredoka", sans-serif; letter-spacing: -.5px; }
+    .board-header p { margin: 0; color: var(--muted); font-size: 14px; }
+    .wire-toggle { min-height: 48px; padding: 0 18px; border: 0; border-radius: 15px; color: white; background: var(--ink); font-weight: 900; box-shadow: 0 4px 0 #13253f; cursor: pointer; }
+    .screen-pair { display: grid; grid-template-columns: 289px 778px; align-items: start; gap: 28px; margin: 0 0 35px; }
+    .screen-label { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; color: #67809b; font-size: 11px; font-weight: 900; letter-spacing: 1.1px; text-transform: uppercase; }
+    .screen-label span:last-child { padding: 4px 8px; border-radius: 9px; color: #5681a7; background: #deeffd; letter-spacing: 0; text-transform: none; }
+    .mobile-wrap { width: 289px; height: 624.56px; padding: 0; overflow: hidden; border: 1px solid #d5e5f3; border-radius: 30px; background: white; box-shadow: 0 18px 45px rgb(46 89 128 / 13%); }
+    .desktop-wrap { width: 778px; height: 486px; overflow: hidden; border: 1px solid #d5e5f3; border-radius: 20px; background: white; box-shadow: 0 18px 45px rgb(46 89 128 / 13%); }
+    .screen { position: relative; overflow: hidden; background: var(--sky); transform-origin: top left; }
+    .mobile-screen { width: 390px; height: 844px; transform: scale(var(--scale-mobile)); }
+    .desktop-screen { width: 1440px; height: 900px; transform: scale(var(--scale-desktop)); }
+    .mobile-screen.scroll-screen { overflow-y: auto; scrollbar-width: none; }
+    .mobile-screen.scroll-screen::-webkit-scrollbar { display: none; }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); font: 600 25px "Fredoka", sans-serif; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 14px; color: white; background: linear-gradient(145deg, #63b5ff, var(--blue)); box-shadow: 0 4px 0 var(--blue-dark); font-size: 22px; }
+    .brand em { color: var(--blue); font-style: normal; }
+    .mobile-auth { min-height: 844px; padding: 32px 25px 24px; background: radial-gradient(circle at 85% 12%, #d8f3ff 0 90px, transparent 91px), var(--sky); }
+    .auth-top { display: flex; justify-content: space-between; align-items: center; }
+    .tiny-link { color: var(--blue); font-size: 14px; font-weight: 900; }
+    .rocket-mascot { width: 112px; height: 112px; display: grid; place-items: center; margin: 37px auto 13px; border: 8px solid white; border-radius: 38px; background: #d7f3ff; box-shadow: 0 9px 0 #b5e5fb; font-size: 60px; transform: rotate(-8deg); }
+    .auth-heading { margin: 0; text-align: center; font: 600 34px/1.1 "Fredoka", sans-serif; }
+    .auth-subtitle { margin: 8px 0 22px; color: var(--muted); font-size: 15px; text-align: center; }
+    .auth-card { padding: 18px; border: 1px solid #e6eef7; border-radius: 24px; background: white; box-shadow: 0 12px 0 #dceaf5, 0 18px 32px rgb(53 91 127 / 8%); }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 18px; padding: 4px; border-radius: 15px; background: #f0f6fc; }
+    .tabs span { padding: 11px 5px; border-radius: 12px; color: #7990a8; font-size: 13px; font-weight: 900; text-align: center; }
+    .tabs .active { color: var(--blue); background: white; box-shadow: 0 2px 6px #304e6c12; }
+    .field { display: grid; gap: 6px; margin: 0 0 13px; color: #536b85; font-size: 12px; font-weight: 900; }
+    .input { height: 46px; display: flex; align-items: center; padding: 0 12px; border: 1.5px solid #dce8f4; border-radius: 13px; color: #9aadc0; background: white; font-size: 13px; font-weight: 700; }
+    .input.select::after { content: "⌄"; margin-left: auto; color: var(--blue); font-size: 18px; }
+    .cta { min-height: 52px; display: flex; justify-content: center; align-items: center; gap: 8px; border-radius: 16px; color: white; background: var(--blue); box-shadow: 0 5px 0 var(--blue-dark); font-size: 15px; font-weight: 900; }
+    .signup-note { margin: 17px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+    .signup-note b { color: var(--blue); }
+
+    .desk-auth { min-height: 900px; display: grid; grid-template-columns: 1.02fr .98fr; background: var(--sky); }
+    .auth-story { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 90px 105px; overflow: hidden; background: linear-gradient(145deg, #e2f6ff, #f0f9ff 72%); }
+    .auth-story::before, .auth-story::after { content: ""; position: absolute; border-radius: 50%; background: #c9efff; }
+    .auth-story::before { width: 260px; height: 260px; right: -80px; top: 60px; }
+    .auth-story::after { width: 360px; height: 360px; left: -180px; bottom: -180px; background: #dceaff; }
+    .auth-story .brand { position: absolute; top: 44px; left: 58px; }
+    .story-copy { position: relative; z-index: 1; max-width: 540px; }
+    .story-copy .rocket-mascot { width: 150px; height: 150px; margin: 0 0 32px; border-radius: 48px; font-size: 82px; }
+    .story-copy h2 { margin: 0 0 15px; font: 600 62px/1.05 "Fredoka", sans-serif; letter-spacing: -1px; }
+    .story-copy h2 span { color: var(--blue); }
+    .story-copy p { max-width: 455px; color: #6b8198; font-size: 20px; line-height: 1.7; }
+    .story-chips { display: flex; gap: 12px; margin-top: 32px; }
+    .story-chips span { padding: 11px 17px; border: 1px solid #d8eafa; border-radius: 15px; color: #587898; background: #ffffffb8; font-weight: 900; }
+    .desk-auth-form { display: grid; place-items: center; padding: 75px; background: white; }
+    .desk-auth-form .auth-card { width: 520px; padding: 38px; }
+    .desk-auth-form .auth-heading { margin-top: 14px; font-size: 42px; }
+    .desk-auth-form .auth-subtitle { font-size: 17px; }
+    .desk-auth-form .field { margin-bottom: 17px; font-size: 15px; }
+    .desk-auth-form .input { height: 58px; font-size: 16px; }
+    .desk-auth-form .tabs span { padding: 15px; font-size: 15px; }
+    .desk-auth-form .cta { min-height: 60px; font-size: 18px; }
+
+    .mobile-dashboard { min-height: 844px; padding: 27px 20px 28px; background: var(--sky); }
+    .mobile-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .mobile-nav .brand { font-size: 23px; }
+    .avatar { width: 42px; height: 42px; display: grid; place-items: center; border: 3px solid white; border-radius: 50%; color: #8b5cf6; background: #eee8ff; font-weight: 900; }
+    .greeting { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+    .greeting h2 { margin: 0; font: 600 29px/1.1 "Fredoka", sans-serif; }
+    .greeting p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .class-badge { padding: 8px 11px; border: 1px solid #f5df7a; border-radius: 14px; color: #85680a; background: #fff7cf; font-size: 12px; font-weight: 900; white-space: nowrap; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 20px 0; }
+    .stat { min-height: 82px; display: grid; align-content: center; gap: 3px; padding: 10px; border: 1px solid #e5eef7; border-radius: 18px; background: white; box-shadow: 0 4px 0 #e1edf7; }
+    .stat strong { font: 600 23px "Fredoka", sans-serif; }
+    .stat small { color: #7890aa; font-size: 10px; font-weight: 800; }
+    .stat:nth-child(1) strong { color: var(--blue); }
+    .stat:nth-child(2) strong { color: #18a85a; }
+    .stat:nth-child(3) strong { color: var(--purple); }
+    .section-title { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 10px; }
+    .section-title h3 { margin: 0; font: 600 22px "Fredoka", sans-serif; }
+    .section-title small { color: var(--blue); font-weight: 900; }
+    .subject-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .subject { min-height: 95px; display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid #e6edf5; border-radius: 18px; background: white; box-shadow: 0 4px 0 #e3edf6; }
+    .subject-icon { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 14px; font-size: 22px; }
+    .subject b, .subject small { display: block; }
+    .subject b { font-size: 13px; }
+    .subject small { margin-top: 3px; color: #8aa0b7; font-size: 10px; font-weight: 800; }
+    .math .subject-icon { background: #e5f3ff; }
+    .science .subject-icon { background: #e3faeb; }
+    .english .subject-icon { background: #fff0e3; }
+    .social .subject-icon { background: #eee9ff; }
+    .evs .subject-icon { background: #ffe8ec; }
+    .setup-card { margin-top: 17px; padding: 17px; border: 1px solid #e0eafa; border-radius: 21px; background: white; box-shadow: 0 5px 0 #e1eaf5; }
+    .setup-head { display: flex; justify-content: space-between; align-items: center; }
+    .setup-head h3 { margin: 0; font: 600 20px "Fredoka", sans-serif; }
+    .setup-head .tiny-link { font-size: 11px; }
+    .setup-meta { margin: 4px 0 13px; color: var(--muted); font-size: 11px; }
+    .count-pills { display: flex; gap: 7px; margin-bottom: 13px; }
+    .count-pills span { min-width: 58px; padding: 8px 11px; border: 1.5px solid #e1ebf5; border-radius: 12px; color: #7289a2; font-size: 12px; font-weight: 900; text-align: center; }
+    .count-pills .selected { border-color: var(--blue); color: var(--blue); background: #edf6ff; box-shadow: 0 3px 0 #cfe4fc; }
+    .setup-card .cta { min-height: 48px; font-size: 14px; }
+
+    .desk-dashboard { min-height: 900px; padding: 42px 62px; background: var(--sky); }
+    .desk-topnav { display: flex; align-items: center; gap: 45px; }
+    .desk-links { display: flex; gap: 29px; color: #6c849d; font-size: 18px; font-weight: 900; }
+    .desk-links .current { color: var(--blue); }
+    .desk-topnav .avatar { margin-left: auto; width: 50px; height: 50px; }
+    .dashboard-main { display: grid; grid-template-columns: 1fr 390px; gap: 38px; margin-top: 37px; }
+    .desk-greeting { display: flex; align-items: start; justify-content: space-between; }
+    .desk-greeting h2 { margin: 0; font: 600 40px "Fredoka", sans-serif; }
+    .desk-greeting p { margin: 8px 0 0; color: var(--muted); font-size: 17px; }
+    .desk-greeting .class-badge { padding: 11px 17px; font-size: 15px; }
+    .desk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 25px 0 28px; }
+    .desk-stats .stat { min-height: 100px; padding: 18px; border-radius: 21px; }
+    .desk-stats .stat strong { font-size: 30px; }
+    .desk-stats .stat small { font-size: 13px; }
+    .desk-subjects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .desk-subjects .subject { min-height: 121px; padding: 16px; border-radius: 21px; }
+    .desk-subjects .subject-icon { width: 48px; height: 48px; font-size: 26px; }
+    .desk-subjects .subject b { font-size: 16px; }
+    .desk-subjects .subject small { font-size: 12px; }
+    .desk-setup { align-self: start; margin-top: 2px; padding: 28px; border: 1px solid #e3edf8; border-radius: 26px; background: white; box-shadow: 0 7px 0 #e1ebf6, 0 14px 28px #3357770c; }
+    .desk-setup .setup-head h3 { font-size: 27px; }
+    .desk-setup .setup-meta { font-size: 14px; }
+    .desk-setup .count-pills span { flex: 1; padding: 13px; font-size: 16px; }
+    .desk-setup .cta { min-height: 60px; margin-top: 6px; font-size: 18px; }
+    .setup-illustration { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 17px; border-radius: 18px; color: #5e7691; background: #f1f8ff; font-size: 14px; font-weight: 800; line-height: 1.5; }
+    .setup-illustration span { font-size: 32px; }
+
+    .mobile-quiz { min-height: 844px; padding: 25px 20px; background: var(--sky); }
+    .quiz-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .back { color: var(--blue); font-size: 13px; font-weight: 900; }
+    .timer { padding: 9px 12px; border: 1px solid #cfe6f9; border-radius: 13px; color: #4176af; background: white; font-size: 13px; font-weight: 900; }
+    .progress { height: 11px; position: relative; margin: 25px 5px 0; border-radius: 20px; background: #dcebf7; }
+    .progress-fill { width: 37%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #63b5ff, #3b82f6); }
+    .progress-star { position: absolute; top: -14px; left: 37%; font-size: 28px; filter: drop-shadow(0 3px 2px #dfb94370); }
+    .question-dots { display: flex; gap: 8px; overflow: hidden; margin: 24px 0 23px; }
+    .question-dots span { width: 29px; height: 29px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid #dce8f3; border-radius: 10px; color: #8299b1; background: white; font-size: 11px; font-weight: 900; }
+    .question-dots .done { border-color: #9ae6b4; color: #168a45; background: #e5f9ec; }
+    .question-dots .active { border-color: var(--blue); color: white; background: var(--blue); box-shadow: 0 3px 0 var(--blue-dark); }
+    .topic-pill { display: inline-flex; gap: 6px; align-items: center; padding: 7px 11px; border-radius: 11px; color: #7d58d4; background: #eee8ff; font-size: 11px; font-weight: 900; }
+    .question-card { margin-top: 12px; padding: 20px 18px; border: 1px solid #e3edf7; border-radius: 24px; background: white; box-shadow: 0 6px 0 #e2edf7; }
+    .question-number { color: #8aa1b8; font-size: 11px; font-weight: 900; letter-spacing: 1px; }
+    .question-card h2 { margin: 9px 0 18px; font: 500 21px/1.35 "Fredoka", sans-serif; }
+    .quiz-art { float: right; margin: -5px 0 0 8px; font-size: 31px; }
+    .answers { display: grid; gap: 10px; clear: both; }
+    .answer { min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid #e4edf6; border-radius: 17px; color: #516a84; background: white; box-shadow: 0 3px 0 #e4edf6; font-size: 13px; font-weight: 800; }
+    .answer-letter { width: 33px; height: 33px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 11px; color: var(--blue); background: #eaf4ff; font-size: 13px; font-weight: 900; }
+    .answer.selected { border-color: var(--blue); color: #275da9; background: #eef6ff; box-shadow: 0 4px 0 #bcd9ff, 0 0 0 3px #dcecff; animation: pop .42s ease; }
+    .answer.selected .answer-letter { color: white; background: var(--blue); }
+    .quiz-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; }
+    .quiz-actions .cta { min-width: 145px; padding: 0 16px; }
+    .plain-action { color: #6b83a0; font-size: 13px; font-weight: 900; }
+    .quiz-foot { margin-top: 19px; color: #93a6b9; font-size: 12px; text-align: center; }
+    @keyframes pop { 0% { transform: scale(.95); } 55% { transform: scale(1.035); } 100% { transform: scale(1); } }
+    .desk-quiz { min-height: 900px; padding: 38px 80px; background: var(--sky); }
+    .desk-quiz .desk-topnav { margin-bottom: 32px; }
+    .quiz-container { width: 1050px; margin: 0 auto; }
+    .quiz-title-row { display: flex; justify-content: space-between; align-items: center; }
+    .quiz-title-row h2 { margin: 0; font: 600 31px "Fredoka", sans-serif; }
+    .quiz-title-row p { margin: 5px 0 0; color: var(--muted); font-size: 15px; }
+    .quiz-title-row .timer { padding: 12px 17px; font-size: 17px; }
+    .desk-quiz .progress { height: 13px; margin-top: 23px; }
+    .desk-quiz .progress-star { font-size: 33px; top: -18px; }
+    .desk-quiz .question-dots { gap: 11px; margin: 23px 0 23px; }
+    .desk-quiz .question-dots span { width: 42px; height: 42px; border-radius: 14px; font-size: 15px; }
+    .desk-question-grid { display: grid; grid-template-columns: 1fr 280px; gap: 24px; }
+    .desk-quiz .question-card { min-height: 490px; padding: 30px; border-radius: 27px; }
+    .desk-quiz .question-card h2 { max-width: 640px; margin: 18px 0 27px; font-size: 32px; }
+    .desk-quiz .answer { min-height: 73px; padding: 14px 17px; border-radius: 19px; font-size: 17px; }
+    .desk-quiz .answer-letter { width: 42px; height: 42px; font-size: 16px; }
+    .question-aside { padding: 24px; border: 1px solid #e3edf7; border-radius: 25px; background: white; box-shadow: 0 6px 0 #e2edf7; }
+    .question-aside h3 { margin: 0 0 10px; font: 600 23px "Fredoka", sans-serif; }
+    .question-aside p { color: #8095aa; font-size: 15px; line-height: 1.6; }
+    .aside-icon { width: 63px; height: 63px; display: grid; place-items: center; margin-bottom: 24px; border-radius: 21px; background: #fff4cf; font-size: 34px; }
+    .aside-chip { display: inline-flex; padding: 9px 13px; border-radius: 12px; color: #19914d; background: #e4f9eb; font-size: 13px; font-weight: 900; }
+    .desk-quiz .quiz-actions { margin-top: 22px; }
+
+    .mobile-result { min-height: 844px; padding: 24px 20px 35px; background: var(--sky); }
+    .result-head { display: flex; justify-content: space-between; align-items: center; }
+    .result-title { margin: 19px 0 0; font: 600 30px "Fredoka", sans-serif; text-align: center; }
+    .result-subtitle { margin: 4px 0 16px; color: var(--muted); font-size: 13px; text-align: center; }
+    .confetti-badge { width: 74px; height: 74px; position: relative; display: grid; place-items: center; margin: 0 auto; border: 6px solid white; border-radius: 25px; background: #fff6cf; box-shadow: 0 6px 0 #f1e4a4; font-size: 39px; }
+    .confetti-badge::before, .confetti-badge::after { content: "✦"; position: absolute; color: var(--coral); font-size: 20px; }
+    .confetti-badge::before { top: -11px; left: -18px; }
+    .confetti-badge::after { right: -20px; bottom: -7px; color: var(--purple); }
+    .score-card { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 17px 0 14px; padding: 17px; border: 1px solid #e3edf7; border-radius: 23px; background: white; box-shadow: 0 5px 0 #e2edf7; }
+    .score-ring { width: 116px; height: 116px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: conic-gradient(var(--green) 0 80%, #e6f4eb 80% 100%); }
+    .score-inner { width: 90px; height: 90px; display: grid; align-content: center; justify-items: center; border-radius: 50%; background: white; }
+    .score-inner strong { color: #218c4c; font: 600 26px "Fredoka", sans-serif; }
+    .score-inner small { color: #7890aa; font-size: 10px; font-weight: 900; }
+    .score-details { display: grid; gap: 10px; }
+    .score-details strong { display: block; font: 600 21px "Fredoka", sans-serif; }
+    .score-details small { color: #8298ae; font-size: 11px; font-weight: 800; }
+    .result-cta { min-height: 50px; margin-bottom: 17px; background: var(--green); box-shadow: 0 5px 0 #159447; }
+    .review-title { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 9px; }
+    .review-title h3 { margin: 0; font: 600 21px "Fredoka", sans-serif; }
+    .review-title small { color: #7e94aa; font-weight: 900; }
+    .review-card { padding: 15px; border: 1px solid #e3edf7; border-radius: 20px; background: white; box-shadow: 0 4px 0 #e2edf7; }
+    .review-question { color: #647d97; font-size: 11px; font-weight: 900; letter-spacing: .8px; text-transform: uppercase; }
+    .review-card h4 { margin: 7px 0 11px; font: 500 17px/1.35 "Fredoka", sans-serif; }
+    .review-line { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0; color: #71859b; font-size: 11px; }
+    .review-line strong { color: #3f5b78; text-align: right; }
+    .review-line .correct { color: #16994b; }
+    .explanation { display: flex; gap: 9px; margin-top: 11px; padding: 11px; border-radius: 14px; color: #7c6a22; background: #fff8dc; font-size: 11px; line-height: 1.5; }
+    .explanation b { color: #886b04; white-space: nowrap; }
+    .desk-result { min-height: 900px; padding: 38px 72px; background: var(--sky); }
+    .desk-result .desk-topnav { margin-bottom: 26px; }
+    .result-layout { width: 1190px; display: grid; grid-template-columns: 420px 1fr; gap: 28px; margin: 0 auto; }
+    .result-summary { padding: 33px; border: 1px solid #e2ecf6; border-radius: 28px; background: white; box-shadow: 0 7px 0 #e2edf7; text-align: center; }
+    .result-summary .confetti-badge { width: 88px; height: 88px; border-radius: 29px; font-size: 46px; }
+    .result-summary .result-title { margin-top: 19px; font-size: 35px; }
+    .result-summary .result-subtitle { font-size: 15px; }
+    .result-summary .score-card { flex-direction: column; gap: 15px; padding: 20px; border: 0; box-shadow: none; }
+    .result-summary .score-ring { width: 190px; height: 190px; }
+    .result-summary .score-inner { width: 149px; height: 149px; }
+    .result-summary .score-inner strong { font-size: 44px; }
+    .result-summary .score-inner small { font-size: 14px; }
+    .result-summary .score-details { grid-template-columns: 1fr 1fr; gap: 20px; }
+    .result-summary .score-details strong { font-size: 25px; }
+    .result-summary .score-details small { font-size: 13px; }
+    .result-summary .result-cta { width: 100%; min-height: 60px; font-size: 17px; }
+    .result-review { padding: 28px; border: 1px solid #e2ecf6; border-radius: 28px; background: #f9fcff; }
+    .result-review .review-title { margin: 0 0 18px; }
+    .result-review .review-title h3 { font-size: 27px; }
+    .result-review .review-card { padding: 24px; border-radius: 23px; }
+    .result-review .review-question { font-size: 13px; }
+    .result-review .review-card h4 { margin: 12px 0 20px; font-size: 24px; }
+    .result-review .review-line { margin: 13px 0; font-size: 15px; }
+    .result-review .explanation { margin-top: 19px; padding: 17px; font-size: 14px; }
+    .review-next { display: flex; align-items: center; justify-content: space-between; margin-top: 19px; padding: 18px; border: 1px dashed #cbdced; border-radius: 18px; color: #8196ab; background: white; font-size: 14px; font-weight: 900; }
+
+    .wireframe { background: #f1f1f1 !important; color: #333 !important; filter: grayscale(1); }
+    .wireframe .screen, .wireframe .screen * { box-shadow: none !important; }
+    .wireframe .screen :is(.auth-card, .stat, .subject, .setup-card, .question-card, .question-aside, .score-card, .review-card, .result-summary, .result-review) {
+      border: 1px dashed #999 !important;
+      background: #fff !important;
+    }
+    .wireframe .screen :is(.brand-mark, .rocket-mascot, .subject-icon, .answer-letter, .confetti-badge, .progress-fill, .progress-star, .score-ring, .cta, .class-badge, .topic-pill, .count-pills span, .input) { filter: grayscale(1); }
+    @media (max-width: 850px) {
+      .board { width: min(100% - 26px, 600px); padding-top: 22px; }
+      .board-header { align-items: start; flex-direction: column; margin-bottom: 24px; }
+      .board-header h1 { font-size: 32px; }
+      .screen-pair { grid-template-columns: 1fr; gap: 17px; }
+      .mobile-wrap { margin: 0 auto; }
+      :root { --scale-desktop: .4166667; }
+      .desktop-wrap { width: 600px; height: 375px; max-width: 100%; }
+    }
+    @media (max-width: 626px) {
+      :root { --scale-desktop: .3; }
+      .desktop-wrap { width: 432px; height: 270px; }
+    }
+    @media (max-width: 450px) {
+      :root { --scale-desktop: .2; }
+      .desktop-wrap { width: 288px; height: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="board-header">
+      <div>
+        <div class="board-kicker">EduQuiz · Product design</div>
+        <h1>Small steps. Bright futures.</h1>
+        <p>Four responsive CBSE quiz flows · 390 × 844 mobile · 1440 × 900 desktop</p>
+      </div>
+      <button class="wire-toggle" type="button" aria-pressed="false">◫ &nbsp; View wireframes</button>
+    </header>
+
+    <section class="screen-pair" aria-label="Login and registration mockups">
+      <div>
+        <div class="screen-label"><span>01 · Student access</span><span>Mobile · 390 × 844</span></div>
+        <div class="mobile-wrap"><div class="screen mobile-screen scroll-screen">
+          <div class="mobile-auth">
+            <div class="auth-top"><div class="brand"><span class="brand-mark">✦</span><span>Edu<em>Quiz</em></span></div><span class="tiny-link">Help</span></div>
+            <div class="rocket-mascot">🚀</div>
+            <h2 class="auth-heading">Ready to shine?</h2>
+            <p class="auth-subtitle">Your next big idea starts here.</p>
+            <div class="auth-card">
+              <div class="tabs"><span class="active">Student login</span><span>Register</span></div>
+              <label class="field">Email address<div class="input">you@example.com</div></label>
+              <label class="field">Password<div class="input">•••••••••• <span style="margin-left:auto">◉</span></div></label>
+              <label class="field">Your class<div class="input select">Choose Class 1–10</div></label>
+              <div class="cta">Let’s learn! <span>→</span></div>
+              <p class="signup-note">New to EduQuiz? <b>Create an account</b></p>
+            </div>
+            <p class="signup-note">🌈 &nbsp; Learn at your own pace. You’ve got this!</p>
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <div class="screen-label"><span>01 · Student access</span><span>Desktop · 1440 × 900</span></div>
+        <div class="desktop-wrap"><div class="screen desktop-screen">
+          <div class="desk-auth">
+            <section class="auth-story">
+              <div class="brand"><span class="brand-mark">✦</span><span>Edu<em>Quiz</em></span></div>
+              <div class="story-copy">
+                <div class="rocket-mascot">🚀</div>
+                <h2>Big ideas start with <span>bright minds.</span></h2>
+                <p>Practice, explore, and celebrate what you know. Your next learning win is just around the corner.</p>
+                <div class="story-chips"><span>✦ Made for Classes 1–10</span><span>✓ CBSE aligned</span></div>
+              </div>
+            </section>
+            <section class="desk-auth-form">
+              <div class="auth-card">
+                <div class="brand"><span class="brand-mark">✦</span><span>Edu<em>Quiz</em></span></div>
+                <h2 class="auth-heading">Welcome back!</h2><p class="auth-subtitle">Let’s make today a great learning day.</p>
+                <div class="tabs"><span class="active">Student login</span><span>Register</span></div>
+                <label class="field">Email address<div class="input">you@example.com</div></label>
+                <label class="field">Password<div class="input">•••••••••• <span style="margin-left:auto">◉</span></div></label>
+                <label class="field">Your class<div class="input select">Choose Class 1–10</div></label>
+                <div class="cta">Continue learning <span>→</span></div>
+                <p class="signup-note">New to EduQuiz? <b>Create an account</b></p>
+              </div>
+            </section>
+          </div>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="screen-pair" aria-label="Student dashboard and quiz setup mockups">
+      <div>
+        <div class="screen-label"><span>02 · Your learning space</span><span>Mobile · 390 × 844</span></div>
+        <div class="mobile-wrap"><div class="screen mobile-screen scroll-screen">
+          <div class="mobile-dashboard">
+            <div class="mobile-nav"><div class="brand"><span class="brand-mark">✦</span><span>Edu<em>Quiz</em></span></div><div class="avatar">A</div></div>
+            <div class="greeting"><div><h2>Hi, Aanya! 👋</h2><p>Ready to learn something new?</p></div><span class="class-badge">Class 5</span></div>
+            <div class="stats">
+              <div class="stat"><strong>12</strong><small>Quizzes</small></div>
+              <div class="stat"><strong>86%</strong><small>Avg. score</small></div>
+              <div class="stat"><strong>4 day</strong><small>Streak ✦</small></div>
+            </div>
+            <div class="section-title"><h3>Pick a subject</h3><small>See all →</small></div>
+            <div class="subject-grid">
+              <div class="subject math"><span class="subject-icon">🔢</span><span><b>Math</b><small>24 questions</small></span></div>
+              <div class="subject science"><span class="subject-icon">🔬</span><span><b>Science</b><small>18 questions</small></span></div>
+              <div class="subject english"><span class="subject-icon">📚</span><span><b>English</b><small>20 questions</small></span></div>
+              <div class="subject social"><span class="subject-icon">🌍</span><span><b>Social</b><small>16 questions</small></span></div>
+              <div class="subject evs"><span class="subject-icon">🌱</span><span><b>EVS</b><small>14 questions</small></span></div>
+              <div class="subject"><span class="subject-icon" style="background:#fff5d8">🎨</span><span><b>Art & craft</b><small>12 questions</small></span></div>
+            </div>
+            <div class="setup-card">
+              <div class="setup-head"><h3>Maths quiz setup</h3><span class="tiny-link">Change</span></div>
+              <p class="setup-meta">Class 5 · Numbers & operations</p>
+              <div class="count-pills"><span>10</span><span class="selected">15</span><span>20</span></div>
+              <div class="cta">Generate CBSE Quiz <span>✦</span></div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <div class="screen-label"><span>02 · Your learning space</span><span>Desktop · 1440 × 900</span></div>
+        <div class="desktop-wrap"><div class="screen desktop-screen">
+          <div class="desk-dashboard">
+            <div class="desk-topnav">
+              <div class="brand"><span class="brand-mark">✦</span><span>Edu<em>Quiz</em></span></div>
+              <div class="desk-links"><span class="current">Learn</span><span>My progress</span><span>Rewards</span></div>
+              <div class="avatar">A</div>
+            </div>
+            <div class="dashboard-main">
+              <div>
+                <div class="desk-greeting"><div><h2>Good morning, Aanya! ☀️</h2><p>Ready to make today a little brighter?</p></div><span class="class-badge">✿ &nbsp; Class 5</span></div>
+                <div class="desk-stats">
+                  <div class="stat"><strong>12</strong><small>Quizzes completed</small></div>
+                  <div class="stat"><strong>86%</strong><small>Average score</small></div>
+                  <div class="stat"><strong>4 days</strong><small>Learning streak ✦</small></div>
+                </div>
+                <div class="section-title"><h3>Explore your subjects</h3><small>View all →</small></div>
+                <div class="desk-subjects">
+                  <div class="subject math"><span class="subject-icon">🔢</span><span><b>Mathematics</b><small>24 questions</small></span></div>
+                  <div class="subject science"><span class="subject-icon">🔬</span><span><b>Science</b><small>18 questions</small></span></div>
+                  <div class="subject english"><span class="subject-icon">📚</span><span><b>English</b><small>20 questions</small></span></div>
+                  <div class="subject social"><span class="subject-icon">🌍</span><span><b>Social Studies</b><small>16 questions</small></span></div>
+                  <div class="subject evs"><span class="subject-icon">🌱</span><span><b>EVS</b><small>14 questions</small></span></div>
+                  <div class="subject"><span class="subject-icon" style="background:#fff5d8">🎨</span><span><b>Art & craft</b><small>12 questions</small></span></div>
+                </div>
+              </div>
+              <aside class="desk-setup">
+                <div class="setup-head"><h3>Build your quiz</h3><span style="font-size:27px">✨</span></div>
+                <p class="setup-meta">A little practice goes a long way.</p>
+                <label class="field">Selected subject<div class="input">🔢 &nbsp; Mathematics · Class 5</div></label>
+                <label class="field">Number of questions</label>
+                <div class="count-pills"><span>10</span><span class="selected">15</span><span>20</span></div>
+                <div class="cta">Generate CBSE Quiz <span>✦</span></div>
+                <div class="setup-illustration"><span>🪄</span><div>Fresh questions, just for you.<br>Ready when you are!</div></div>
+              </aside>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="screen-pair" aria-label="Active quiz runner mockups">
+      <div>
+        <div class="screen-label"><span>03 · Active quiz</span><span>Mobile · 390 × 844</span></div>
+        <div class="mobile-wrap"><div class="screen mobile-screen">
+          <div class="mobile-quiz">
+            <div class="quiz-bar"><span class="back">← Leave quiz</span><span class="timer">◷ &nbsp; 08:42</span></div>
+            <div class="progress"><div class="progress-fill"></div><span class="progress-star">⭐</span></div>
+            <div class="question-dots"><span class="done">✓</span><span class="done">✓</span><span class="done">✓</span><span class="active">4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+            <span class="topic-pill">✦ &nbsp; Fractions</span>
+            <article class="question-card">
+              <span class="question-number">QUESTION 4 OF 10</span><span class="quiz-art">🍕</span>
+              <h2>Which fraction is equal to one half?</h2>
+              <div class="answers">
+                <div class="answer"><span class="answer-letter">A</span><span>Two thirds</span></div>
+                <div class="answer selected"><span class="answer-letter">B</span><span>Four eighths</span><span style="margin-left:auto;color:#3b82f6">✓</span></div>
+                <div class="answer"><span class="answer-letter">C</span><span>Three fifths</span></div>
+                <div class="answer"><span class="answer-letter">D</span><span>One quarter</span></div>
+              </div>
+              <div class="quiz-actions"><span class="plain-action">← Previous</span><span class="cta">Next question →</span></div>
+            </article>
+            <p class="quiz-foot">You’re doing great. Keep it up! 🌟</p>
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <div class="screen-label"><span>03 · Active quiz</span><span>Desktop · 1440 × 900</span></div>
+        <div class="desktop-wrap"><div class="screen desktop-screen">
+          <div class="desk-quiz">
+            <div class="desk-topnav">
+              <div class="brand"><span class="brand-mark">✦</span><span>Edu<em>Quiz</em></span></div>
+              <div class="desk-links"><span class="current">Class 5 · Mathematics</span></div>
+              <div class="avatar">A</div>
+            </div>
+            <div class="quiz-container">
+              <div class="quiz-title-row"><div><h2>You're on a roll, Aanya!</h2><p>One question at a time. You’ve got this.</p></div><span class="timer">◷ &nbsp; 08:42 left</span></div>
+              <div class="progress"><div class="progress-fill"></div><span class="progress-star">⭐</span></div>
+              <div class="question-dots"><span class="done">✓</span><span class="done">✓</span><span class="done">✓</span><span class="active">4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+              <div class="desk-question-grid">
+                <article class="question-card">
+                  <span class="topic-pill">✦ &nbsp; Fractions</span>
+                  <h2>Which fraction is equal to one half?</h2>
+                  <div class="answers">
+                    <div class="answer"><span class="answer-letter">A</span><span>Two thirds</span></div>
+                    <div class="answer selected"><span class="answer-letter">B</span><span>Four eighths</span><span style="margin-left:auto;color:#3b82f6">✓</span></div>
+                    <div class="answer"><span class="answer-letter">C</span><span>Three fifths</span></div>
+                    <div class="answer"><span class="answer-letter">D</span><span>One quarter</span></div>
+                    <div class="quiz-actions"><span class="plain-action">← Previous</span><span class="cta">Next question →</span></div>
+                  </div>
+                </article>
+                <aside class="question-aside"><div class="aside-icon">💡</div><h3>Little hint</h3><p>Try multiplying the top and bottom of one half by the same number.</p><span class="aside-chip">✓ &nbsp; 3 answered</span></aside>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="screen-pair" aria-label="Quiz results and review mockups">
+      <div>
+        <div class="screen-label"><span>04 · Results & review</span><span>Mobile · 390 × 844</span></div>
+        <div class="mobile-wrap"><div class="screen mobile-screen scroll-screen">
+          <div class="mobile-result">
+            <div class="result-head"><span class="back">← Dashboard</span><div class="brand"><span class="brand-mark">✦</span><span>Edu<em>Quiz</em></span></div></div>
+            <div class="confetti-badge">🏆</div>
+            <h2 class="result-title">Brilliant work!</h2><p class="result-subtitle">Look how much you know, Aanya!</p>
+            <div class="score-card">
+              <div class="score-ring"><div class="score-inner"><strong>80%</strong><small>8 / 10 correct</small></div></div>
+              <div class="score-details"><div><strong>8 / 10</strong><small>Answers correct</small></div><div><strong style="color:#16994b">Passed ✦</strong><small>You're shining!</small></div></div>
+            </div>
+            <div class="cta result-cta">↻ &nbsp; New Random Quiz</div>
+            <div class="review-title"><h3>Answer review</h3><small>1 of 10</small></div>
+            <article class="review-card">
+              <span class="review-question">QUESTION 1 · FRACTIONS</span>
+              <h4>Which fraction is equal to one half?</h4>
+              <div class="review-line"><span>Your answer</span><strong>Four eighths ✓</strong></div>
+              <div class="review-line"><span>Correct answer</span><strong class="correct">Four eighths</strong></div>
+              <div class="explanation"><b>💡 Why?</b><span>Four eighths simplifies to one half when we divide the top and bottom by four.</span></div>
+            </article>
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <div class="screen-label"><span>04 · Results & review</span><span>Desktop · 1440 × 900</span></div>
+        <div class="desktop-wrap"><div class="screen desktop-screen">
+          <div class="desk-result">
+            <div class="desk-topnav">
+              <div class="brand"><span class="brand-mark">✦</span><span>Edu<em>Quiz</em></span></div>
+              <div class="desk-links"><span class="current">Quiz complete</span><span>Class 5 · Mathematics</span></div>
+              <div class="avatar">A</div>
+            </div>
+            <div class="result-layout">
+              <section class="result-summary">
+                <div class="confetti-badge">🏆</div>
+                <h2 class="result-title">Brilliant work!</h2><p class="result-subtitle">Look how much you know, Aanya!</p>
+                <div class="score-card">
+                  <div class="score-ring"><div class="score-inner"><strong>80%</strong><small>8 / 10 correct</small></div></div>
+                  <div class="score-details"><div><strong>8 / 10</strong><small>Answers correct</small></div><div><strong style="color:#16994b">Passed ✦</strong><small>You're shining!</small></div></div>
+                </div>
+                <div class="cta result-cta">↻ &nbsp; New Random Quiz</div>
+                <p class="signup-note">Every answer helps you grow 🌱</p>
+              </section>
+              <section class="result-review">
+                <div class="review-title"><h3>Answer review</h3><small>Question 1 of 10</small></div>
+                <article class="review-card">
+                  <span class="review-question">QUESTION 1 · FRACTIONS</span>
+                  <h4>Which fraction is equal to one half?</h4>
+                  <div class="review-line"><span>Your answer</span><strong>Four eighths ✓</strong></div>
+                  <div class="review-line"><span>Correct answer</span><strong class="correct">Four eighths</strong></div>
+                  <div class="explanation"><b>💡 Why?</b><span>Four eighths simplifies to one half when we divide both the numerator and denominator by four. Multiplying one half by four on top and bottom gives four eighths.</span></div>
+                  <div class="review-next"><span>✓ &nbsp; Great job — you got this one right!</span><span>Next question →</span></div>
+                </article>
+              </section>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const toggle = document.querySelector('.wire-toggle');
+    toggle.addEventListener('click', () => {
+      const active = document.body.classList.toggle('wireframe');
+      toggle.setAttribute('aria-pressed', String(active));
+      toggle.textContent = active ? '✦  View high fidelity' : '◫  View wireframes';
+    });
+  </script>
+</body>
+</html>

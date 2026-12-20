@@ -1,4 +1,4 @@
-# brightclass — Educational Quiz App
+# EduQuiz — Educational Quiz App
 
 A monorepo for a classroom quiz application for Classes 1–10. The API is built with FastAPI, SQLAlchemy, and SQLite by default; the client is a standalone, zoneless Angular application styled with Tailwind CSS and custom responsive UI.
 
@@ -50,12 +50,12 @@ Set `GEMINI_API_KEY` in `backend/.env` to enable AI-generated quizzes, the authe
 
 ## Deploy to Render and GitHub Pages
 
-1. Create a Render Blueprint from this repository using [`render.yaml`](./render.yaml). The blueprint provisions the FastAPI web service and persistent PostgreSQL database. Set `FRONTEND_ORIGINS` to the GitHub Pages origin (for example, `https://OWNER.github.io`); set `GEMINI_API_KEY` if AI generation is wanted.
+1. Create a Render Blueprint from this repository using [`render.yaml`](./render.yaml). The blueprint provisions the FastAPI web service and persistent PostgreSQL database. Set `FRONTEND_ORIGINS` to `https://ekkalurusubhash.github.io`; set `GEMINI_API_KEY` if AI generation is wanted.
 2. In the GitHub repository, enable **Settings → Pages → Build and deployment → GitHub Actions**.
-3. Add the repository variable `RENDER_API_URL` with the deployed HTTPS API base URL ending in `/api`, e.g. `https://brightclass-api.onrender.com/api`.
-4. Push to `main` or run **Deploy Angular to GitHub Pages** manually. The workflow builds with the repository-specific base path and deploys `frontend/dist/frontend/browser`.
+3. The workflow defaults to `https://brightclass-api.onrender.com/api`, matching the service name in `render.yaml`. If Render assigns a different service URL, add the repository variable `RENDER_API_URL` with the deployed HTTPS API base URL ending in `/api`.
+4. Push to `main` or run **Deploy Angular to GitHub Pages** manually. The site will be available at `https://ekkalurusubhash.github.io/EduQuiz/`; the workflow builds with this repository-specific base path and deploys `frontend/dist/frontend/browser`.
 
-The production Angular environment is replaced at workflow build time with `RENDER_API_URL`. `withHashLocation()` keeps Angular routes working when served as static files on GitHub Pages. Local development continues to use `/api` through the Angular dev-server proxy. Render active quiz sessions are in-memory, so keep the backend to one worker per instance unless the session store is moved to shared storage.
+The production Angular environment is replaced at workflow build time with `RENDER_API_URL` (or the default Render service URL above). `withHashLocation()` keeps Angular routes working when served as static files on GitHub Pages. Local development continues to use `/api` through the Angular dev-server proxy. Render active quiz sessions are in-memory, so keep the backend to one worker per instance unless the session store is moved to shared storage.
 
 ## Tests
 
