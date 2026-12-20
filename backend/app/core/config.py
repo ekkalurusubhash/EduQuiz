@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     quiz_session_ttl_minutes: int = Field(default=60, gt=0)
     frontend_origins: str = "http://localhost:4200"
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-3-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
