@@ -21,6 +21,9 @@ export class ApiService {
   subjects(classLevel: number): Observable<Subject[]> {
     return this.http.get<Subject[]>(`${this.base}/student/subjects`, { params: new HttpParams().set('class_level', classLevel) });
   }
+  funCategories(classLevel: number): Observable<Subject[]> {
+    return this.http.get<Subject[]>(`${this.base}/student/fun-categories`, { params: new HttpParams().set('class_level', classLevel) });
+  }
   startQuiz(subjectId: number, questionCount: number): Observable<QuizSession> {
     return this.http.post<QuizSession>(`${this.base}/student/quiz/start`, { subject_id: subjectId, question_count: questionCount });
   }

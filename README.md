@@ -23,9 +23,9 @@ python -m pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`. On startup, the app creates the SQLite database and seeds 10 classes, five subjects per class, sample questions, and demo accounts.
+The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`. On startup, the app creates the SQLite database and seeds the admin account, 10 classes, CBSE subject metadata, and the Tables, Alphabets, Fruits Names, and Flowers Names learning categories. It does not seed a student account or static quiz questions; register a student through the app.
 
-Quiz starts create UUID-keyed, in-memory sessions that expire after `QUIZ_SESSION_TTL_MINUTES` (60 by default). No attempt row is written until submission; submitting grades the answers and stores a complete, immutable question snapshot. Without a Gemini key, the seeded question bank supplies the 10-question quiz; configure `GEMINI_API_KEY` to generate fresh class- and subject-specific questions. Pass status currently uses a 50% threshold. Because active quiz sessions are in memory, run one backend worker per instance unless the session store is replaced with shared storage.
+Every quiz start generates at least 10 fresh questions through Gemini's Interactions API. Active questions and answer keys are held only in the backend's UUID-keyed in-memory session store and expire after `QUIZ_SESSION_TTL_MINUTES` (60 by default). No attempt row or question-bank entry is written until submission; submit grades the answers and saves a complete snapshot, score, percentage, pass status, and student ID. Without a valid `GEMINI_API_KEY`, quiz generation returns HTTP 503; there is no static-question fallback. Previously persisted question-bank rows are retained for data safety, but are no longer used to generate student quizzes. Pass status uses a 50% threshold. Because active quiz sessions are in memory, run one backend worker per instance unless the session store is replaced with shared storage.
 
 ### Frontend
 
@@ -39,20 +39,20 @@ npm start
 
 Open `http://localhost:4200`. The Angular development server proxies `/api` requests to the local FastAPI server.
 
-## Demo accounts
+## Accounts
 
-- Student: `student@brightclass.com` / `Student123!` (Class 5)
+- Register a student account in the app and choose a class.
 - Administrator (local): `admin@brightclass.com` / `Admin123!`. Render generates the administrator password as `ADMIN_PASSWORD`; retrieve it from the Render service's environment settings.
 
 Registration is for students; administrator accounts should be provisioned by an operator.
 
 ## AI question previews
 
-Set `GEMINI_API_KEY` in `backend/.env` to enable AI-generated quizzes, the authenticated question-preview endpoint, and the admin question generator. Quiz-generated questions remain ephemeral and are never added to the global question bank. Admin preview questions are only added to the bank after an administrator chooses to save them.
+Set `GEMINI_API_KEY` in `backend/.env` to enable AI-generated quizzes, the authenticated question-preview endpoint, and the admin question generator. The SDK calls `client.interactions.create` with `store=False`; generated quizzes remain ephemeral until student submission and are never added to the question bank. The same four fun categories are available alongside class-specific CBSE subjects.
 
 ## Deploy to Render and GitHub Pages
 
-1. Create a Render Blueprint from this repository using [`render.yaml`](./render.yaml). The blueprint provisions the FastAPI web service and PostgreSQL database, and allows requests from the GitHub Pages origin. It uses Render's free plans: the API may sleep after inactivity, and the free database expires after 30 days (with a 14-day upgrade grace period), so export history or upgrade before expiry. If you use a custom frontend domain, update `FRONTEND_ORIGINS`; set `GEMINI_API_KEY` if AI generation is wanted.
+1. Create a Render Blueprint from this repository using [`render.yaml`](./render.yaml). The blueprint provisions the FastAPI web service and PostgreSQL database, and allows requests from the GitHub Pages origin. It uses Render's free plans: the API may sleep after inactivity, and the free database expires after 30 days (with a 14-day upgrade grace period), so export history or upgrade before expiry. If you use a custom frontend domain, update `FRONTEND_ORIGINS`; set `GEMINI_API_KEY` to enable all quiz generation.
 2. In the GitHub repository, enable **Settings → Pages → Build and deployment → GitHub Actions**.
 3. The workflow defaults to `https://brightclass-api.onrender.com/api`, matching the service name in `render.yaml`. If Render assigns a different service URL, add the repository variable `RENDER_API_URL` with the deployed HTTPS API base URL ending in `/api`.
 4. Push to `main` or run **Deploy Angular to GitHub Pages** manually. If an earlier run failed before Pages was enabled, rerun the workflow after saving the GitHub Actions source. The site will be available at `https://ekkalurusubhash.github.io/EduQuiz/`; the workflow builds with this repository-specific base path and deploys `frontend/dist/frontend/browser`.

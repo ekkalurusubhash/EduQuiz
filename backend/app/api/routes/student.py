@@ -1,12 +1,12 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
-from app.models import ClassSubject, Question, QuizAttempt, User
+from app.models import ClassSubject, QuizAttempt, User
 from app.schemas import (
     AttemptDetail,
     AttemptRead,
@@ -20,6 +20,7 @@ from app.schemas import (
 )
 from app.services.ai_generator import generate_quiz_questions
 from app.services.attempts import PASS_PERCENTAGE, attempt_detail, attempt_read
+from app.services.quiz_categories import FUN_CATEGORIES
 from app.services.quiz_session_store import quiz_session_store
 
 router = APIRouter(prefix="/api/student", tags=["student"])
@@ -35,14 +36,44 @@ def classes(db: Session = Depends(get_db), user: User = Depends(get_current_user
 def subjects(class_level: int = Query(ge=1, le=10), db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> list[SubjectRead]:
     if user.role == "student" and user.class_level and user.class_level != class_level:
         raise HTTPException(status_code=403, detail="You can only view subjects for your class.")
-    rows = db.execute(
-        select(ClassSubject, func.count(Question.id))
-        .outerjoin(Question)
-        .where(ClassSubject.class_level == class_level)
-        .group_by(ClassSubject.id)
+    rows = db.scalars(
+        select(ClassSubject)
+        .where(ClassSubject.class_level == class_level, ClassSubject.name.not_in(FUN_CATEGORIES))
         .order_by(ClassSubject.name)
     ).all()
-    return [SubjectRead(id=subject.id, class_level=subject.class_level, name=subject.name, description=subject.description, question_count=count) for subject, count in rows]
+    return [
+        SubjectRead(
+            id=subject.id,
+            class_level=subject.class_level,
+            name=subject.name,
+            description=subject.description,
+        )
+        for subject in rows
+    ]
+
+
+@router.get("/fun-categories", response_model=list[SubjectRead])
+def fun_categories(
+    class_level: int = Query(ge=1, le=10),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> list[SubjectRead]:
+    if user.role == "student" and user.class_level and user.class_level != class_level:
+        raise HTTPException(status_code=403, detail="You can only view categories for your class.")
+    rows = db.scalars(
+        select(ClassSubject)
+        .where(ClassSubject.class_level == class_level, ClassSubject.name.in_(FUN_CATEGORIES))
+        .order_by(ClassSubject.name)
+    ).all()
+    return [
+        SubjectRead(
+            id=subject.id,
+            class_level=subject.class_level,
+            name=subject.name,
+            description=subject.description,
+        )
+        for subject in rows
+    ]
 
 
 @router.post("/quiz/start", response_model=QuizStartResponse)
@@ -53,32 +84,16 @@ def start_quiz(payload: QuizStartRequest, db: Session = Depends(get_db), user: U
     if user.role == "student" and user.class_level and user.class_level != subject.class_level:
         raise HTTPException(status_code=403, detail="This subject is not available for your class.")
 
-    bank_questions = list(
-        db.scalars(
-            select(Question)
-            .where(Question.subject_id == subject.id)
-            .order_by(func.random())
-            .limit(payload.question_count)
-        ).all()
+    category = subject.name if subject.name in FUN_CATEGORIES else None
+    generation_subject = subject.description if category else subject.name
+    questions = generate_quiz_questions(
+        subject.class_level,
+        generation_subject,
+        payload.question_count,
+        category=category,
     )
-    fallback_questions = []
-    for question in bank_questions:
-        options = [str(option) for option in question.options]
-        if len(options) != 4 or question.correct_answer not in options:
-            continue
-        fallback_questions.append(
-            {
-                "question_text": question.prompt,
-                "options": options,
-                "correct_option_index": options.index(question.correct_answer),
-                "explanation": question.explanation,
-                "topic": subject.name,
-            }
-        )
-
-    questions = generate_quiz_questions(subject.class_level, subject.name, payload.question_count, fallback_questions)
-    if len(questions) < 10:
-        raise HTTPException(status_code=502, detail="The quiz generator did not produce the required 10 questions.")
+    if len(questions) != payload.question_count:
+        raise HTTPException(status_code=502, detail="The quiz generator returned an unexpected number of questions.")
     for question in questions:
         options = question["options"]
         correct_index = question["correct_option_index"]
@@ -113,7 +128,7 @@ def submit_quiz(payload: QuizSubmitRequest, db: Session = Depends(get_db), user:
     session_id = str(payload.session_id)
     session = quiz_session_store.claim(session_id, user.id)
     if session is None:
-        completed = db.scalar(select(QuizAttempt).where(QuizAttempt.session_id == session_id, QuizAttempt.user_id == user.id))
+        completed = db.scalar(select(QuizAttempt).where(QuizAttempt.session_id == session_id, QuizAttempt.student_id == user.id))
         if completed is not None and completed.completed_at is not None:
             return QuizResult.model_validate(attempt_detail(completed).model_dump())
         raise HTTPException(status_code=404, detail="Quiz session not found or expired.")
@@ -155,7 +170,7 @@ def submit_quiz(payload: QuizSubmitRequest, db: Session = Depends(get_db), user:
     completed_at = datetime.now(timezone.utc)
     percentage = round(score / len(snapshots) * 100, 1)
     attempt = QuizAttempt(
-        user_id=user.id,
+        student_id=user.id,
         subject_id=session["subject_id"],
         session_id=session_id,
         question_ids=[],
@@ -163,6 +178,7 @@ def submit_quiz(payload: QuizSubmitRequest, db: Session = Depends(get_db), user:
         snapshot=snapshots,
         score=score,
         total=len(snapshots),
+        percentage=percentage,
         passed=percentage >= PASS_PERCENTAGE,
         started_at=session["created_at"],
         completed_at=completed_at,
@@ -181,7 +197,7 @@ def submit_quiz(payload: QuizSubmitRequest, db: Session = Depends(get_db), user:
 @router.get("/quiz/history", response_model=list[AttemptRead])
 def history(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> list[AttemptRead]:
     attempts = db.scalars(
-        select(QuizAttempt).where(QuizAttempt.user_id == user.id, QuizAttempt.completed_at.is_not(None)).order_by(QuizAttempt.completed_at.desc())
+        select(QuizAttempt).where(QuizAttempt.student_id == user.id, QuizAttempt.completed_at.is_not(None)).order_by(QuizAttempt.completed_at.desc())
     ).all()
     return [attempt_read(item) for item in attempts]
 
@@ -189,6 +205,6 @@ def history(db: Session = Depends(get_db), user: User = Depends(get_current_user
 @router.get("/quiz/history/{attempt_id}", response_model=AttemptDetail)
 def history_detail(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> AttemptDetail:
     attempt = db.get(QuizAttempt, attempt_id)
-    if attempt is None or attempt.user_id != user.id or attempt.completed_at is None:
+    if attempt is None or attempt.student_id != user.id or attempt.completed_at is None:
         raise HTTPException(status_code=404, detail="Quiz history entry not found.")
     return attempt_detail(attempt)

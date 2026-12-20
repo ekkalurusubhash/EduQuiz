@@ -8,9 +8,16 @@ def migrate_quiz_attempts(engine: Engine) -> None:
         return
 
     columns = {column["name"] for column in inspector.get_columns("quiz_attempts")}
+    with engine.begin() as connection:
+        if "user_id" in columns and "student_id" not in columns:
+            connection.execute(text("ALTER TABLE quiz_attempts RENAME COLUMN user_id TO student_id"))
+            columns.remove("user_id")
+            columns.add("student_id")
+
     additions = {
         "session_id": "VARCHAR(36)",
         "snapshot": "JSON",
+        "percentage": "FLOAT",
         "passed": "BOOLEAN",
     }
     with engine.begin() as connection:

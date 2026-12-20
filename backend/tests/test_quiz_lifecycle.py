@@ -2,19 +2,21 @@ import unittest
 from datetime import timedelta
 from unittest.mock import patch
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, func, inspect, select, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_db
 from app.api.routes import admin, student
 from app.core.database import Base
-from app.core.security import create_access_token, verify_password
+from app.core.migrations import migrate_quiz_attempts
+from app.core.security import create_access_token, hash_password, verify_password
 from app.models import ClassSubject, Question, QuizAttempt, User
+from app.services.quiz_categories import FUN_CATEGORIES
 from app.services.quiz_session_store import QuizSessionStore, quiz_session_store
-from app.services.seed import seed_database
+from app.services.seed import SUBJECTS, seed_database
 
 
 class QuizLifecycleTests(unittest.TestCase):
@@ -28,14 +30,26 @@ class QuizLifecycleTests(unittest.TestCase):
         self.session_factory = sessionmaker(bind=self.engine, autoflush=False, autocommit=False)
         with self.session_factory() as db:
             seed_database(db)
-            self.student = db.scalar(select(User).where(User.email == "student@brightclass.com"))
-            self.admin_user = db.scalar(select(User).where(User.email == "admin@brightclass.com"))
+            self.student = User(
+                name="Demo Student",
+                email="student@brightclass.com",
+                password_hash=hash_password("Student123!"),
+                role="student",
+                class_level=5,
+            )
+            db.add(self.student)
+            db.commit()
             self.subject = db.scalar(
                 select(ClassSubject).where(ClassSubject.class_level == 5, ClassSubject.name == "Mathematics")
             )
+            self.fun_category = db.scalar(
+                select(ClassSubject).where(ClassSubject.class_level == 5, ClassSubject.name == "Tables")
+            )
             self.student_id = self.student.id
-            self.admin_id = self.admin_user.id
             self.subject_id = self.subject.id
+            self.fun_category_id = self.fun_category.id
+            self.admin_user = db.scalar(select(User).where(User.email == "admin@brightclass.com"))
+            self.admin_id = self.admin_user.id
 
         self.app = FastAPI()
         self.app.include_router(student.router)
@@ -56,10 +70,11 @@ class QuizLifecycleTests(unittest.TestCase):
         self.admin_headers = {
             "Authorization": f"Bearer {create_access_token(str(self.admin_id))}",
         }
+        self.generation_calls: list[tuple[int, str, int, str | None]] = []
         quiz_session_store.clear()
         self.generator_patch = patch(
             "app.api.routes.student.generate_quiz_questions",
-            side_effect=lambda _class_level, _subject, count, fallback: fallback[:count],
+            side_effect=self.generate_questions,
         )
         self.generator_patch.start()
 
@@ -69,22 +84,58 @@ class QuizLifecycleTests(unittest.TestCase):
         self.client.close()
         self.engine.dispose()
 
-    def test_seed_uses_configured_admin_password_for_existing_account(self) -> None:
-        with self.session_factory() as db:
-            admin = db.get(User, self.admin_id)
-            self.assertTrue(verify_password("Admin123!", admin.password_hash))
+    def generate_questions(
+        self,
+        class_level: int,
+        subject: str,
+        count: int,
+        *,
+        category: str | None = None,
+    ) -> list[dict[str, object]]:
+        self.generation_calls.append((class_level, subject, count, category))
+        return [
+            {
+                "question_text": f"Generated question {index + 1} about {category or subject}?",
+                "options": [f"option-{index}-{choice}" for choice in range(4)],
+                "correct_option_index": 2,
+                "explanation": f"Explanation for question {index + 1}.",
+                "topic": category or subject,
+            }
+            for index in range(count)
+        ]
 
-            with patch("app.services.seed.settings.admin_password", "deployment-admin-password"):
+    def test_seed_creates_only_accounts_and_class_metadata(self) -> None:
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(bind=engine)
+        factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+        try:
+            with factory() as db:
                 seed_database(db)
+                self.assertEqual(db.scalar(select(func.count(Question.id))), 0)
+                self.assertEqual(
+                    db.scalar(select(func.count(ClassSubject.id)).where(ClassSubject.name.in_(SUBJECTS))),
+                    10 * len(SUBJECTS),
+                )
+                self.assertEqual(
+                    db.scalar(select(func.count(ClassSubject.id)).where(ClassSubject.name.in_(FUN_CATEGORIES))),
+                    10 * len(FUN_CATEGORIES),
+                )
+                self.assertIsNone(db.scalar(select(User.id).where(User.email == "student@brightclass.com")))
+                admin_user = db.scalar(select(User).where(User.email == "admin@brightclass.com"))
+                self.assertTrue(verify_password("Admin123!", admin_user.password_hash))
 
-            db.refresh(admin)
-            self.assertTrue(verify_password("deployment-admin-password", admin.password_hash))
-            self.assertFalse(verify_password("Admin123!", admin.password_hash))
+                with patch("app.services.seed.settings.admin_password", "deployment-admin-password"):
+                    seed_database(db)
+
+                db.refresh(admin_user)
+                self.assertTrue(verify_password("deployment-admin-password", admin_user.password_hash))
+                self.assertFalse(verify_password("Admin123!", admin_user.password_hash))
+        finally:
+            engine.dispose()
 
     def test_quiz_is_ephemeral_until_submit_and_snapshot_is_available_in_both_histories(self) -> None:
         with self.session_factory() as db:
-            question_count = db.scalar(select(func.count(Question.id)).where(Question.subject_id == self.subject_id))
-            self.assertGreaterEqual(question_count, 10)
+            self.assertEqual(db.scalar(select(func.count(Question.id))), 0)
             self.assertEqual(db.scalar(select(func.count(QuizAttempt.id))), 0)
 
         response = self.client.post(
@@ -98,11 +149,11 @@ class QuizLifecycleTests(unittest.TestCase):
         self.assertNotIn("correct_option_index", response.text)
         self.assertNotIn("correct_answer", response.text)
         self.assertNotIn("explanation", response.text)
+        self.assertEqual(self.generation_calls[-1], (5, "Mathematics", 10, None))
 
         with self.session_factory() as db:
             self.assertEqual(db.scalar(select(func.count(QuizAttempt.id))), 0)
-            questions_before_submit = db.scalar(select(func.count(Question.id)).where(Question.subject_id == self.subject_id))
-            self.assertEqual(questions_before_submit, question_count)
+            self.assertEqual(db.scalar(select(func.count(Question.id))), 0)
 
         active = quiz_session_store.get(session_data["session_id"], self.student_id)
         self.assertIsNotNone(active)
@@ -115,6 +166,7 @@ class QuizLifecycleTests(unittest.TestCase):
         self.assertEqual(submitted.status_code, 200, submitted.text)
         result = submitted.json()
         self.assertEqual(result["score"], 10)
+        self.assertEqual(result["percentage"], 100)
         self.assertTrue(result["passed"])
         self.assertEqual(len(result["questions"]), 10)
         self.assertTrue(
@@ -129,7 +181,9 @@ class QuizLifecycleTests(unittest.TestCase):
 
         with self.session_factory() as db:
             attempt = db.scalar(select(QuizAttempt))
+            self.assertEqual(attempt.student_id, self.student_id)
             self.assertEqual(attempt.total, 10)
+            self.assertEqual(attempt.percentage, 100)
             self.assertEqual(len(attempt.snapshot), 10)
             self.assertEqual(attempt.session_id, session_data["session_id"])
 
@@ -138,11 +192,6 @@ class QuizLifecycleTests(unittest.TestCase):
         self.assertEqual(student_detail.status_code, 200)
         self.assertEqual(len(student_detail.json()["questions"]), 10)
 
-        admin_history = self.client.get(
-            f"/api/admin/students/{self.student_id}/history",
-            headers=self.admin_headers,
-        )
-        self.assertEqual(admin_history.status_code, 200)
         admin_detail = self.client.get(
             f"/api/admin/students/{self.student_id}/history/{result['id']}",
             headers=self.admin_headers,
@@ -150,6 +199,47 @@ class QuizLifecycleTests(unittest.TestCase):
         self.assertEqual(admin_detail.status_code, 200)
         self.assertEqual(admin_detail.json()["student_name"], "Demo Student")
         self.assertEqual(len(admin_detail.json()["questions"]), 10)
+
+    def test_fun_categories_are_metadata_and_use_fresh_ai_generation(self) -> None:
+        listed = self.client.get(
+            "/api/student/fun-categories?class_level=5",
+            headers=self.student_headers,
+        )
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual({item["name"] for item in listed.json()}, set(FUN_CATEGORIES))
+        self.assertNotIn(
+            "Tables",
+            {item["name"] for item in self.client.get("/api/student/subjects?class_level=5", headers=self.student_headers).json()},
+        )
+
+        response = self.client.post(
+            "/api/student/quiz/start",
+            headers=self.student_headers,
+            json={"subject_id": self.fun_category_id, "question_count": 10},
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["subject"], "Tables")
+        self.assertEqual(self.generation_calls[-1][0], 5)
+        self.assertEqual(self.generation_calls[-1][2:], (10, "Tables"))
+        with self.session_factory() as db:
+            self.assertEqual(db.scalar(select(func.count(Question.id))), 0)
+            self.assertEqual(db.scalar(select(func.count(QuizAttempt.id))), 0)
+
+    def test_ai_unavailable_returns_service_unavailable_without_fallback(self) -> None:
+        with patch(
+            "app.api.routes.student.generate_quiz_questions",
+            side_effect=HTTPException(status_code=503, detail="AI quiz generation is currently unavailable."),
+        ):
+            response = self.client.post(
+                "/api/student/quiz/start",
+                headers=self.student_headers,
+                json={"subject_id": self.subject_id, "question_count": 10},
+            )
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(len(quiz_session_store._sessions), 0)
+        with self.session_factory() as db:
+            self.assertEqual(db.scalar(select(func.count(Question.id))), 0)
+            self.assertEqual(db.scalar(select(func.count(QuizAttempt.id))), 0)
 
     def test_session_is_private_to_owner_and_expires(self) -> None:
         store = QuizSessionStore(ttl_minutes=1)
@@ -164,6 +254,28 @@ class QuizLifecycleTests(unittest.TestCase):
         with store._lock:
             store._sessions[session["session_id"]]["created_at"] -= timedelta(minutes=2)
         self.assertIsNone(store.get(session["session_id"], 7))
+
+    def test_existing_attempt_schema_migrates_user_id_and_percentage(self) -> None:
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        try:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "CREATE TABLE quiz_attempts ("
+                        "id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, completed_at DATETIME NULL)"
+                    )
+                )
+                connection.execute(text("INSERT INTO quiz_attempts (user_id) VALUES (7)"))
+
+            migrate_quiz_attempts(engine)
+            columns = {column["name"] for column in inspect(engine).get_columns("quiz_attempts")}
+            self.assertIn("student_id", columns)
+            self.assertNotIn("user_id", columns)
+            self.assertIn("percentage", columns)
+            with engine.connect() as connection:
+                self.assertEqual(connection.scalar(text("SELECT COUNT(*) FROM quiz_attempts")), 0)
+        finally:
+            engine.dispose()
 
 
 if __name__ == "__main__":

@@ -30,7 +30,9 @@ def attempt_detail(attempt: QuizAttempt, *, include_student: bool = False) -> At
             )
 
     score = attempt.score or 0
-    percentage = round(score / attempt.total * 100, 1) if attempt.total else 0
+    percentage = attempt.percentage
+    if percentage is None:
+        percentage = round(score / attempt.total * 100, 1) if attempt.total else 0
     return AttemptDetail(
         id=attempt.id,
         subject=attempt.subject.name,
@@ -47,7 +49,9 @@ def attempt_detail(attempt: QuizAttempt, *, include_student: bool = False) -> At
 
 def attempt_read(attempt: QuizAttempt) -> AttemptRead:
     score = attempt.score or 0
-    percentage = round(score / attempt.total * 100, 1) if attempt.total else 0
+    percentage = attempt.percentage
+    if percentage is None:
+        percentage = round(score / attempt.total * 100, 1) if attempt.total else 0
     return AttemptRead(
         id=attempt.id,
         subject=attempt.subject.name,

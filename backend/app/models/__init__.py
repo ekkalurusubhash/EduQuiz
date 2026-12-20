@@ -49,7 +49,7 @@ class QuizAttempt(Base):
     __tablename__ = "quiz_attempts"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     subject_id: Mapped[int] = mapped_column(ForeignKey("class_subjects.id"), index=True)
     session_id: Mapped[str | None] = mapped_column(String(36), unique=True, nullable=True)
     question_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
@@ -57,6 +57,7 @@ class QuizAttempt(Base):
     snapshot: Mapped[list[dict[str, object]] | None] = mapped_column(JSON, nullable=True)
     score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     total: Mapped[int] = mapped_column(Integer)
+    percentage: Mapped[float | None] = mapped_column(nullable=True)
     passed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

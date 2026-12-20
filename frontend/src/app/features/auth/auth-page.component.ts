@@ -59,12 +59,6 @@ import { ToastService } from '../../core/services/toast.service';
             @if (!loading()) { <span aria-hidden="true">→</span> }
           </button>
         </form>
-        @if (!registering()) {
-          <div class="demo-hint">
-            <span class="demo-dot"></span>
-            <span>Demo {{ adminMode() ? 'admin' : 'student' }} account<br><b>{{ adminMode() ? 'admin@brightclass.com' : 'student@brightclass.com' }}</b> · <b>{{ adminMode() ? 'Admin123!' : 'Student123!' }}</b></span>
-          </div>
-        }
         <p class="auth-footer">By continuing, you agree to learn with kindness and curiosity.</p>
       </div>
     </section>

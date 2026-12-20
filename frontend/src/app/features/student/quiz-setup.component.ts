@@ -76,7 +76,7 @@ export class QuizSetupComponent {
 
   start(): void {
     const subject = this.subject();
-    if (!subject) return;
+    if (!subject || this.starting()) return;
     this.starting.set(true);
     this.quiz.start(subject.id, this.questionCount()).pipe(finalize(() => this.starting.set(false))).subscribe({
       next: (session) => void this.router.navigate(['/student/quiz'], { queryParams: { sessionId: session.session_id } }),
