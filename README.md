@@ -2,6 +2,8 @@
 
 A monorepo for a classroom quiz application for Classes 1–10. The API is built with FastAPI, SQLAlchemy, and SQLite by default; the client is a standalone, zoneless Angular application styled with Tailwind CSS and custom responsive UI.
 
+GitHub Pages: [https://ekkalurusubhash.github.io/EduQuiz/](https://ekkalurusubhash.github.io/EduQuiz/)
+
 ## Requirements
 
 - Python 3.11 or newer
