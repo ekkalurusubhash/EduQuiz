@@ -52,7 +52,7 @@ Set `GEMINI_API_KEY` in `backend/.env` to enable AI-generated quizzes, the authe
 
 ## Deploy to Render and GitHub Pages
 
-1. Create a Render Blueprint from this repository using [`render.yaml`](./render.yaml). The blueprint provisions the FastAPI web service and persistent PostgreSQL database. Set `FRONTEND_ORIGINS` to `https://ekkalurusubhash.github.io`; set `GEMINI_API_KEY` if AI generation is wanted.
+1. Create a Render Blueprint from this repository using [`render.yaml`](./render.yaml). The blueprint provisions the FastAPI web service and persistent PostgreSQL database, and allows requests from the GitHub Pages origin. If you use a custom frontend domain, update `FRONTEND_ORIGINS`; set `GEMINI_API_KEY` if AI generation is wanted.
 2. In the GitHub repository, enable **Settings → Pages → Build and deployment → GitHub Actions**.
 3. The workflow defaults to `https://brightclass-api.onrender.com/api`, matching the service name in `render.yaml`. If Render assigns a different service URL, add the repository variable `RENDER_API_URL` with the deployed HTTPS API base URL ending in `/api`.
 4. Push to `main` or run **Deploy Angular to GitHub Pages** manually. If an earlier run failed before Pages was enabled, rerun the workflow after saving the GitHub Actions source. The site will be available at `https://ekkalurusubhash.github.io/EduQuiz/`; the workflow builds with this repository-specific base path and deploys `frontend/dist/frontend/browser`.
