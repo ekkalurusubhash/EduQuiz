@@ -19,6 +19,9 @@ export class AuthService {
   login(email: string, password: string) {
     return this.api.login(email, password).pipe(tap((response) => this.save(response)));
   }
+  demoLogin() {
+    return this.api.demoLogin().pipe(tap((response) => this.save(response)));
+  }
   register(name: string, email: string, password: string, classLevel: number) {
     return this.api.register(name, email, password, classLevel).pipe(tap((response) => this.save(response)));
   }

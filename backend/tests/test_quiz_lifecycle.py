@@ -9,14 +9,20 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_db
-from app.api.routes import admin, student
+from app.api.routes import admin, auth, student
 from app.core.database import Base
 from app.core.migrations import migrate_quiz_attempts
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models import ClassSubject, Question, QuizAttempt, User
 from app.services.quiz_categories import FUN_CATEGORIES
 from app.services.quiz_session_store import QuizSessionStore, quiz_session_store
-from app.services.seed import SUBJECTS, seed_database
+from app.services.seed import (
+    DEMO_STUDENT_CLASS_LEVEL,
+    DEMO_STUDENT_EMAIL,
+    DEMO_STUDENT_NAME,
+    SUBJECTS,
+    seed_database,
+)
 
 
 class QuizLifecycleTests(unittest.TestCase):
@@ -52,6 +58,7 @@ class QuizLifecycleTests(unittest.TestCase):
             self.admin_id = self.admin_user.id
 
         self.app = FastAPI()
+        self.app.include_router(auth.router)
         self.app.include_router(student.router)
         self.app.include_router(admin.router)
 
@@ -104,7 +111,7 @@ class QuizLifecycleTests(unittest.TestCase):
             for index in range(count)
         ]
 
-    def test_seed_creates_only_accounts_and_class_metadata(self) -> None:
+    def test_seed_creates_demo_admin_and_class_metadata_without_question_bank(self) -> None:
         engine = create_engine("sqlite://", poolclass=StaticPool)
         Base.metadata.create_all(bind=engine)
         factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
@@ -121,6 +128,11 @@ class QuizLifecycleTests(unittest.TestCase):
                     10 * len(FUN_CATEGORIES),
                 )
                 self.assertIsNone(db.scalar(select(User.id).where(User.email == "student@brightclass.com")))
+                demo_student = db.scalar(select(User).where(User.email == DEMO_STUDENT_EMAIL))
+                self.assertEqual(demo_student.name, DEMO_STUDENT_NAME)
+                self.assertEqual(demo_student.role, "student")
+                self.assertEqual(demo_student.class_level, DEMO_STUDENT_CLASS_LEVEL)
+                original_demo_password_hash = demo_student.password_hash
                 admin_user = db.scalar(select(User).where(User.email == "admin@brightclass.com"))
                 self.assertTrue(verify_password("Admin123!", admin_user.password_hash))
 
@@ -128,11 +140,42 @@ class QuizLifecycleTests(unittest.TestCase):
                     seed_database(db)
 
                 db.refresh(admin_user)
+                db.refresh(demo_student)
                 self.assertTrue(verify_password("deployment-admin-password", admin_user.password_hash))
                 self.assertFalse(verify_password("Admin123!", admin_user.password_hash))
+                self.assertEqual(demo_student.password_hash, original_demo_password_hash)
         finally:
             engine.dispose()
 
+    def test_demo_login_issues_student_token_without_returning_credentials(self) -> None:
+        response = self.client.post("/api/auth/demo")
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["user"]["email"], DEMO_STUDENT_EMAIL)
+        self.assertEqual(payload["user"]["name"], DEMO_STUDENT_NAME)
+        self.assertEqual(payload["user"]["role"], "student")
+        self.assertEqual(payload["user"]["class_level"], DEMO_STUDENT_CLASS_LEVEL)
+        self.assertNotIn("password", payload)
+        self.assertNotIn("password_hash", payload)
+
+        protected_response = self.client.get(
+            "/api/student/classes",
+            headers={"Authorization": f"Bearer {payload['access_token']}"},
+        )
+        self.assertEqual(protected_response.status_code, 200)
+
+        with self.session_factory() as db:
+            demo_student = db.scalar(select(User).where(User.email == DEMO_STUDENT_EMAIL))
+            original_password_hash = demo_student.password_hash
+            demo_student.is_active = False
+            db.commit()
+
+        disabled = self.client.post("/api/auth/demo")
+        self.assertEqual(disabled.status_code, 403)
+
+        with self.session_factory() as db:
+            demo_student = db.scalar(select(User).where(User.email == DEMO_STUDENT_EMAIL))
+            self.assertEqual(demo_student.password_hash, original_password_hash)
     def test_quiz_is_ephemeral_until_submit_and_snapshot_is_available_in_both_histories(self) -> None:
         with self.session_factory() as db:
             self.assertEqual(db.scalar(select(func.count(Question.id))), 0)

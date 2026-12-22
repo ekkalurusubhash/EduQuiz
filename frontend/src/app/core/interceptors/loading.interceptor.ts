@@ -6,6 +6,7 @@ import { ApiLoadingService } from '../services/api-loading.service';
 const loadingMessage = (url: string): string => {
   if (url.includes('/student/quiz/start')) return 'Creating a fresh AI quiz… this can take a little while.';
   if (url.includes('/student/quiz/submit')) return 'Checking your answers…';
+  if (url.includes('/auth/demo')) return 'Opening the demo account…';
   return 'Loading your learning space…';
 };
 

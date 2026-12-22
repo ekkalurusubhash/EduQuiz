@@ -12,6 +12,9 @@ export class ApiService {
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.base}/auth/login`, { email, password });
   }
+  demoLogin(): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.base}/auth/demo`, {});
+  }
   register(name: string, email: string, password: string, class_level: number): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.base}/auth/register`, { name, email, password, class_level });
   }

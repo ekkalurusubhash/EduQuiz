@@ -59,6 +59,15 @@ import { ToastService } from '../../core/services/toast.service';
             @if (!loading()) { <span aria-hidden="true">→</span> }
           </button>
         </form>
+        @if (!registering() && !adminMode()) {
+          <div class="demo-signin">
+            <div class="auth-divider"><span>or</span></div>
+            <button class="button button-demo button-full" type="button" [disabled]="loading()" (click)="demoLogin()">
+              {{ loading() ? 'Opening demo…' : 'Try the demo ✦' }}
+            </button>
+            <p>Explore as a Class {{ demoClassLevel }} student. Demo quiz history is shared.</p>
+          </div>
+        }
         <p class="auth-footer">By continuing, you agree to learn with kindness and curiosity.</p>
       </div>
     </section>
@@ -71,6 +80,7 @@ export class AuthPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   readonly levels = Array.from({ length: 10 }, (_, index) => index + 1);
+  readonly demoClassLevel = 5;
   readonly registering = signal(this.router.url.startsWith('/register'));
   readonly adminMode = signal(false);
   readonly loading = signal(false);
@@ -108,6 +118,21 @@ export class AuthPageComponent {
         void this.router.navigateByUrl(user.user.role === 'admin' ? '/admin' : '/dashboard');
       },
       error: (error: { error?: { detail?: string } }) => this.error.set(error.error?.detail ?? 'We couldn’t sign you in. Please try again.'),
+    });
+  }
+
+  demoLogin(): void {
+    if (this.loading() || this.registering() || this.adminMode()) return;
+    this.loading.set(true);
+    this.error.set('');
+    this.auth.demoLogin().pipe(finalize(() => this.loading.set(false))).subscribe({
+      next: () => {
+        this.toast.show('Welcome to the EduQuiz demo!', 'success');
+        void this.router.navigateByUrl('/dashboard');
+      },
+      error: (error: { error?: { detail?: string } }) => {
+        this.error.set(error.error?.detail ?? 'The demo is temporarily unavailable. Please try again later.');
+      },
     });
   }
 }

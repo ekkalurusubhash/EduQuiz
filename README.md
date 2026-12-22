@@ -23,7 +23,7 @@ python -m pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`. On startup, the app creates the SQLite database and seeds the admin account, 10 classes, CBSE subject metadata, and the Tables, Alphabets, Fruits Names, and Flowers Names learning categories. It does not seed a student account or static quiz questions; register a student through the app.
+The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`. On startup, the app creates the SQLite database and seeds the admin account, a shared Class 5 demo student, 10 classes, CBSE subject metadata, and the Tables, Alphabets, Fruits Names, and Flowers Names learning categories. It does not seed static quiz questions; register a student through the app or use the demo sign-in.
 
 Every quiz start generates at least 10 fresh questions through Gemini's Interactions API. Active questions and answer keys are held only in the backend's UUID-keyed in-memory session store and expire after `QUIZ_SESSION_TTL_MINUTES` (60 by default). No attempt row or question-bank entry is written until submission; submit grades the answers and saves a complete snapshot, score, percentage, pass status, and student ID. Without a valid `GEMINI_API_KEY`, quiz generation returns HTTP 503; there is no static-question fallback. Previously persisted question-bank rows are retained for data safety, but are no longer used to generate student quizzes. Pass status uses a 50% threshold. Because active quiz sessions are in memory, run one backend worker per instance unless the session store is replaced with shared storage.
 
@@ -42,6 +42,7 @@ Open `http://localhost:4200`. The Angular development server proxies `/api` requ
 ## Accounts
 
 - Register a student account in the app and choose a class.
+- Use **Try the demo** on the student login tab to enter as the shared Class 5 demo student without credentials. Demo visitors share quiz history; the demo account has student-only access.
 - Administrator (local): `admin@brightclass.com` / `Admin123!`. Render generates the administrator password as `ADMIN_PASSWORD`; retrieve it from the Render service's environment settings.
 
 Registration is for students; administrator accounts should be provisioned by an operator.

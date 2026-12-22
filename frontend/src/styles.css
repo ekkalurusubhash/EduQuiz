@@ -96,6 +96,11 @@ a { color: inherit; text-decoration: none; }
 .auth-submit { margin-top: 4px; }
 .inline-error { padding: 10px 12px; margin: 0 0 14px; border-radius: 8px; color: #9c4540; background: #fff0ee; font-size: 11px; line-height: 1.5; }
 .auth-footer { margin: 19px 0 0; color: #a0a9a2; font-size: 9px; text-align: center; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 19px 0 14px; color: #8ca0b4; font-size: 12px; }
+.auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #e6edf4; content: ""; }
+.button-demo { min-height: 52px; border: 1.5px solid #d7e7f7; border-radius: 15px; color: var(--blue); background: #fff; box-shadow: 0 4px 0 #e6eff8; font-weight: 900; }
+.button-demo:hover:not(:disabled) { border-color: #a8cafa; background: #f6faff; }
+.demo-signin > p { margin: 10px 0 0; color: #8298ae; font-size: 11px; line-height: 1.5; text-align: center; }
 
 /* Student dashboard and common panels */
 .dashboard-wrap { max-width: 1040px; margin: 0 auto; }

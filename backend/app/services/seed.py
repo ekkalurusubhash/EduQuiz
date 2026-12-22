@@ -1,3 +1,5 @@
+from secrets import token_urlsafe
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -5,6 +7,10 @@ from app.core.config import settings
 from app.core.security import hash_password, verify_password
 from app.models import ClassSubject, User
 from app.services.quiz_categories import FUN_CATEGORIES
+
+DEMO_STUDENT_EMAIL = "demo.student@example.com"
+DEMO_STUDENT_NAME = "EduQuiz Demo Student"
+DEMO_STUDENT_CLASS_LEVEL = 5
 
 SUBJECTS = {
     "Mathematics": "Numbers, patterns, shapes, and problem solving.",
@@ -16,6 +22,18 @@ SUBJECTS = {
 
 
 def seed_database(db: Session) -> None:
+    demo_student = db.scalar(select(User).where(User.email == DEMO_STUDENT_EMAIL))
+    if demo_student is None:
+        db.add(
+            User(
+                name=DEMO_STUDENT_NAME,
+                email=DEMO_STUDENT_EMAIL,
+                password_hash=hash_password(token_urlsafe(48)),
+                role="student",
+                class_level=DEMO_STUDENT_CLASS_LEVEL,
+            )
+        )
+
     admin = db.scalar(select(User).where(User.email == "admin@brightclass.com"))
     if admin is None:
         db.add(
